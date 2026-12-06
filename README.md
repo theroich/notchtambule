@@ -1,141 +1,141 @@
 <p align="center">
-  <img src="Resources/AppIcon.svg" width="96" alt="Icono de Notchtambule">
+  <img src="Resources/AppIcon.svg" width="96" alt="Notchtambule icon">
 </p>
 
 <h1 align="center">Notchtambule</h1>
 
 <p align="center">
-  <strong>El notch de tu Mac, convertido en un centro de portapapeles y acciones rápidas.</strong>
+  <strong>Your Mac's notch, turned into a clipboard hub and quick-action center.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/theroich/notchtambule/releases/latest"><strong>⬇️ Descargar la última versión</strong></a>
+  <a href="https://github.com/theroich/notchtambule/releases/latest"><strong>⬇️ Download latest release</strong></a>
   ·
-  <a href="doc/README.md">Documentación técnica</a>
+  <a href="doc/README.md">Technical documentation</a>
 </p>
 
 ---
 
-## Qué es Notchtambule
+## What is Notchtambule
 
-**Notchtambule** es una aplicación nativa de macOS que vive en la barra de menús y utiliza el notch de la cámara —o la parte superior de la pantalla en Macs sin notch— como interfaz para consultar y reutilizar todo lo que copias.
+**Notchtambule** is a native macOS application that lives in the menu bar and uses the camera notch—or the top edge of the screen on Macs without a notch—as an interface to browse and reuse everything you copy.
 
-Cada vez que copias un texto, un enlace, una imagen o un archivo, Notchtambule lo guarda en un historial local con búsqueda, filtros, fijados y pegado directo. Además, analiza el contenido y ofrece **acciones contextuales**: descargar el audio o vídeo de un enlace de YouTube, limpiar los parámetros de seguimiento de una URL, formatear un JSON o convertir un color a otro formato.
+Every time you copy text, a link, an image, or a file, Notchtambule saves it in a local history with search, filters, pinned items, and direct pasting. It also analyzes the content and offers **contextual actions**: download audio or video from a YouTube link, strip tracking parameters from a URL, format JSON, or convert a color to another format.
 
-Todo ocurre en tu Mac: sin cuentas, sin nube y sin telemetría. El historial y las preferencias se guardan en local. La única excepción es el módulo **YouTube Audio y Vídeo**, que consulta la URL del vídeo en el endpoint público oEmbed de YouTube para obtener título, canal y miniatura.
+Everything happens on your Mac: no accounts, no cloud, and no telemetry. History and preferences are stored locally. The only exception is the **YouTube Audio & Video** module, which queries the video URL on YouTube's public oEmbed endpoint to fetch the title, channel, and thumbnail.
 
 <p align="center">
-  <img src="doc/images/notchtambule-clipboard.jpg" width="820" alt="Historial del portapapeles abierto en el notch, con búsqueda, filtros, elementos fijados y acciones rápidas">
+  <img src="doc/images/notchtambule-clipboard.jpg" width="820" alt="Clipboard history open in the notch, with search, filters, pinned items, and quick actions">
   <br>
-  <em>Historial del portapapeles en el notch: búsqueda, filtros, aplicaciones de origen y acciones de los módulos.</em>
+  <em>Clipboard history in the notch: search, filters, source apps, and module actions.</em>
 </p>
 
-## Funcionalidades
+## Features
 
-### Portapapeles
+### Clipboard
 
-- **Historial universal** de texto, enlaces, imágenes y archivos.
-- **Búsqueda instantánea** y filtros por tipo: todo, texto, enlaces, imágenes, archivos y elementos fijados.
-- **Deduplicación** de copias repetidas mediante hash SHA-256.
-- **Elementos fijados** que nunca se eliminan automáticamente.
-- **Límite configurable** de 10 a 500 elementos.
-- **Persistencia local** opcional entre reinicios.
-- **Aplicación de origen** y marca temporal en cada elemento.
-- **Clic para pegar** en la aplicación que tenía el foco, o `⌥ + clic` para solo copiar.
-- **Privacidad por defecto**: ignora contenido marcado como confidencial o transitorio por gestores de contraseñas y otras apps.
+- **Universal history** for text, links, images, and files.
+- **Instant search** and type filters: all, text, links, images, files, and pinned items.
+- **Deduplication** of repeated copies via SHA-256 hashing.
+- **Pinned items** that are never automatically removed.
+- **Configurable limit** from 10 to 500 items.
+- **Optional local persistence** across restarts.
+- **Source application** and timestamp on every item.
+- **Click to paste** into the previously focused application, or `⌥ + click` to copy only.
+- **Privacy by default**: ignores content marked as confidential or transient by password managers and other apps.
 
 ### Notch
 
-- Se abre al **acercar el cursor** al notch.
-- Pestañas dinámicas para el **Portapapeles** y los paneles de actividad de los módulos.
-- Contadores en tiempo real de elementos y tareas activas.
-- Se adapta a Macs con y sin notch y a configuraciones con varias pantallas.
-- Los avisos contextuales se cierran solos y se pausan mientras el cursor permanece encima.
+- Opens when **moving the cursor near** the notch.
+- Dynamic tabs for **Clipboard** and module activity panels.
+- Real-time counters for items and active tasks.
+- Adapts to Macs with and without a notch, as well as multi-display setups.
+- Contextual prompts auto-dismiss and pause while the cursor hovers over them.
 
-### Módulos integrados
+### Built-in Modules
 
-| Módulo | Qué hace |
+| Module | What it does |
 |---|---|
-| **YouTube Audio y Vídeo** | Detecta enlaces de YouTube y descarga el **audio** (**MP3**, **WAV**) o el **vídeo** (**MP4 720p**, **MP4 1080p**) con `yt-dlp` y `ffmpeg`. Muestra título, canal y miniatura, gestiona una cola de descargas y reintenta automáticamente los errores 403. |
-| **Limpiador de URLs** | Elimina parámetros de seguimiento (`utm_*`, `fbclid`, `gclid`, `igshid`, `si`, etc.) conservando el resto de la URL. |
-| **Formateador JSON** | Formatea (`Prettify`) o compacta (`Minify`) documentos JSON válidos. |
-| **Conversor de color** | Convierte colores `#RGB`, `#RRGGBB`, `#RRGGBBAA` y `rgb(r, g, b)` a HEX, RGB o `Color` de SwiftUI. |
-| **OCR de texto** | Extrae texto seleccionable y copiable de imágenes del portapapeles en local usando Apple Vision, sin enviar nada a la red. |
-| **Acciones de archivo** | Detecta archivos copiados desde Finder y permite revelarlos en Finder, copiar sus rutas POSIX (una por línea), abrirlos con su app por defecto (con aviso de confirmación opcional si son muchos) o abrir su carpeta en la app de terminal configurada en Ajustes. Los archivos borrados o movidos se omiten con un aviso sin interrumpir el resto. |
-| **Developer Toolkit** | Decodifica JWT (header y payload sin verificar firma), texto Base64 / Base64URL y URLs o textos con percent-encoding (`%XX`). |
+| **YouTube Audio & Video** | Detects YouTube links and downloads **audio** (**MP3**, **WAV**) or **video** (**MP4 720p**, **MP4 1080p**) using `yt-dlp` and `ffmpeg`. Displays title, channel, and thumbnail, manages a download queue, and automatically retries 403 errors. |
+| **URL Cleaner** | Removes tracking parameters (`utm_*`, `fbclid`, `gclid`, `igshid`, `si`, etc.) while keeping the rest of the URL intact. |
+| **JSON Formatter** | Formats (`Prettify`) or compacts (`Minify`) valid JSON documents. |
+| **Color Converter** | Converts `#RGB`, `#RRGGBB`, `#RRGGBBAA`, and `rgb(r, g, b)` colors to HEX, RGB, or SwiftUI `Color`. |
+| **OCR Text** | Extracts selectable, copyable text from clipboard images locally using Apple Vision, without sending anything over the network. |
+| **File Actions** | Detects files copied from Finder and lets you reveal them in Finder, copy their POSIX paths (one per line), open them with their default app (with an optional confirmation prompt when opening many files), or open their folder in the terminal app configured in Settings. Deleted or moved files are skipped with a warning without interrupting the rest. |
+| **Developer Toolkit** | Decodes JWTs (header and payload without signature verification), Base64 / Base64URL text, and percent-encoded (`%XX`) URLs or strings. |
 
-> **Nota sobre Developer Toolkit:** Todo el análisis se ejecuta en local. La decodificación de JWT es solo estructural (no verifica firmas criptográficas ni sustituye a una librería de validación); Base64 admite alfabeto estándar (`+`, `/`) y Base64URL (`-`, `_`) con padding opcional; y la decodificación de URL aplica percent-encoding estándar sin convertir `+` en espacio.
+> **Note on Developer Toolkit:** All analysis runs locally. JWT decoding is structural only (it does not verify cryptographic signatures or replace a validation library); Base64 supports both standard (`+`, `/`) and Base64URL (`-`, `_`) alphabets with optional padding; and URL decoding applies standard percent-encoding without converting `+` into a space.
 
-#### Formatos de YouTube Audio y Vídeo
+#### YouTube Audio & Video Formats
 
-| Formato | Tipo | Extensión | Notas |
+| Format | Type | Extension | Notes |
 |---|---|---|---|
-| **MP3** | Audio | `.mp3` | Extracción de audio en máxima calidad (`%(title)s.mp3`). |
-| **WAV** | Audio | `.wav` | Audio sin compresión (`%(title)s.wav`). |
-| **MP4 720p** | Vídeo | `.mp4` | H.264/AAC hasta 720p para compatibilidad con QuickTime y Finder (`%(title)s [720p].mp4`). |
-| **MP4 1080p** | Vídeo | `.mp4` | H.264/AAC hasta 1080p (`%(title)s [1080p].mp4`). |
+| **MP3** | Audio | `.mp3` | Highest-quality audio extraction (`%(title)s.mp3`). |
+| **WAV** | Audio | `.wav` | Uncompressed audio (`%(title)s.wav`). |
+| **MP4 720p** | Video | `.mp4` | H.264/AAC up to 720p for QuickTime and Finder compatibility (`%(title)s [720p].mp4`). |
+| **MP4 1080p** | Video | `.mp4` | H.264/AAC up to 1080p (`%(title)s [1080p].mp4`). |
 
-> **Nota sobre descargas de vídeo:** Las descargas en MP4 requieren `ffmpeg` para combinar las pistas de vídeo y audio y pueden ocupar significativamente más espacio en disco que el audio. El identificador interno del módulo (`com.notchclip.plugin.youtube-audio`) se mantiene sin cambios para conservar tus preferencias.
+> **Note on video downloads:** MP4 downloads require `ffmpeg` to merge video and audio streams and can take up significantly more disk space than audio. The module's internal identifier (`com.notchclip.plugin.youtube-audio`) remains unchanged to preserve your existing preferences.
 
 <p align="center">
-  <img src="doc/images/notchtambule-downloads.jpg" width="820" alt="Pestaña de Descargas del notch con la cola de descargas de YouTube completadas">
+  <img src="doc/images/notchtambule-downloads.jpg" width="820" alt="Notch Downloads tab showing the queue of completed YouTube downloads">
   <br>
-  <em>Cola de descargas de YouTube Audio y Vídeo, con formato, estado y acceso al archivo final.</em>
+  <em>YouTube Audio & Video download queue, showing format, status, and access to the final file.</em>
 </p>
 
-### Más
+### More
 
-- **Menú de barra** con los elementos recientes y accesos a las acciones principales.
-- **Ajustes modulares** (`⌘,`) para activar o desactivar cada módulo, elegir su modo de disparo y configurar sus preferencias.
-- **Español e inglés**, con selector de idioma.
-- **Arquitectura de módulos** pensada para añadir nuevas funcionalidades sin tocar el núcleo.
-- **Swift 6**, SwiftUI y AppKit, con comprobación estricta de concurrencia.
+- **Menu bar menu** with recent items and shortcuts to main actions.
+- **Modular settings** (`⌘,`) to enable or disable each module, choose its trigger behavior, and configure its preferences.
+- **English and Spanish**, with an in-app language picker.
+- **Module architecture** designed to add new capabilities without touching the core.
+- **Swift 6**, SwiftUI, and AppKit, with strict concurrency checking.
 
-## Instalación
+## Installation
 
-### Descargar una versión publicada
+### Download a published release
 
-1. Abre **[la última release](https://github.com/theroich/notchtambule/releases/latest)**.
-2. Descarga el `.dmg` (o el `.zip`) y arrastra **Notchtambule.app** a `/Applications`.
-3. Abre la app. Como las builds están firmadas en modo ad-hoc y no están notarizadas, macOS puede bloquearla la primera vez:
-   - Haz **clic derecho → Abrir**, o
-   - elimina la cuarentena desde Terminal:
+1. Open **[the latest release](https://github.com/theroich/notchtambule/releases/latest)**.
+2. Download the `.dmg` (or `.zip`) and drag **Notchtambule.app** into `/Applications`.
+3. Open the app. Since builds are ad-hoc signed and not notarized, macOS may block it on first launch:
+   - **Right-click → Open**, or
+   - remove the quarantine attribute from Terminal:
 
    ```bash
    xattr -dr com.apple.quarantine "/Applications/Notchtambule.app"
    ```
 
-4. Si quieres usar el módulo **YouTube Audio y Vídeo**, instala sus dependencias:
+4. If you want to use the **YouTube Audio & Video** module, install its dependencies:
 
    ```bash
    brew install yt-dlp ffmpeg
    ```
 
-5. Para el **pegado automático al hacer clic**, concede el permiso de **Accesibilidad** cuando la app lo solicite o desde **Ajustes del Sistema → Privacidad y seguridad → Accesibilidad**.
+5. For **auto-paste on click**, grant **Accessibility** permission when the app prompts for it, or via **System Settings → Privacy & Security → Accessibility**.
 
-> Las releases incluyen el `.dmg`, el `.zip` y un archivo `SHA256SUMS.txt` para verificar las descargas.
+> Releases include the `.dmg`, the `.zip`, and a `SHA256SUMS.txt` file to verify downloads.
 
-### Requisitos
+### Requirements
 
-| Componente | Versión / notas |
+| Component | Version / notes |
 |---|---|
-| macOS | 14 Sonoma o superior |
-| `yt-dlp` + `ffmpeg` | Opcionales. Necesarios para el módulo YouTube Audio y Vídeo (incluyendo el merge de vídeo MP4). |
-| Accesibilidad | Opcional. Necesaria para pegar automáticamente con `⌘V`. |
+| macOS | 14 Sonoma or later |
+| `yt-dlp` + `ffmpeg` | Optional. Required for the YouTube Audio & Video module (including MP4 video merging). |
+| Accessibility | Optional. Required for auto-pasting with `⌘V`. |
 
-## Uso rápido
+## Quick Start
 
-1. **Copia algo** con `⌘C` en cualquier aplicación.
-2. **Pulsa `⌃⌘V`** (`Control + Command + V`) desde cualquier app —o **acerca el cursor al notch**— para abrir el panel del portapapeles.
-3. **Navega con `↑` / `↓`** y pulsa **`Enter`** (o **haz clic en un elemento**) para pegarlo en la app que tenías activa; mantén `⌥` (`⌥ + Enter` o `⌥ + clic`) para copiarlo sin pegar, o pulsa **`Esc`** para cerrar sin pegar.
-4. Usa los **botones de acción** de cada fila para ejecutar las acciones del módulo que reconoce ese contenido.
-5. Abre **Ajustes** con `⌘,` para cambiar el límite del historial, la privacidad, el idioma, el modo de disparo de cada módulo y la carpeta de descargas.
+1. **Copy something** with `⌘C` in any app.
+2. **Press `⌃⌘V`** (`Control + Command + V`) from any app—or **hover near the notch**—to open the clipboard panel.
+3. **Navigate with `↑` / `↓`** and press **`Enter`** (or **click an item**) to paste it into your previously active app; hold `⌥` (`⌥ + Enter` or `⌥ + click`) to copy without pasting, or press **`Esc`** to close without pasting.
+4. Use the **action buttons** on each row to run actions from the module that recognizes that content.
+5. Open **Settings** with `⌘,` to change the history limit, privacy options, language, trigger mode for each module, and downloads folder.
 
-También puedes abrir el panel desde el **icono de la barra de menús** si el hover no está disponible. (El atajo global `⌃⌘V` es fijo por ahora; su personalización queda fuera de esta versión.)
+You can also open the panel from the **menu bar icon** if hover is unavailable. (The global `⌃⌘V` shortcut is fixed for now; shortcut customization is outside the scope of this release.)
 
-## Construir desde el código
+## Build from Source
 
-Requisitos: **Xcode 16 o superior** (no basta con Command Line Tools, porque DynamicNotchKit usa el macro `@Entry` de SwiftUI) y Swift 6.
+Requirements: **Xcode 16 or later** (Command Line Tools alone are not sufficient, because DynamicNotchKit uses SwiftUI's `@Entry` macro) and Swift 6.
 
 ```bash
 git clone https://github.com/theroich/notchtambule.git
@@ -145,30 +145,30 @@ cd notchtambule
 open build/Notchtambule.app
 ```
 
-Para ejecutar los tests:
+To run the tests:
 
 ```bash
 swift test
 ```
 
-El flujo completo de desarrollo, la estructura del proyecto, la arquitectura y la guía para crear nuevos módulos están en [`doc/`](doc/README.md).
+The full development workflow, project structure, architecture, and guide for creating new modules are in [`doc/`](doc/README.md).
 
 ## Releases
 
-Las versiones se publican como tags `vX.Y.Z` desde GitHub Actions, con artefactos `.dmg`, `.zip` y checksums:
+Versions are published as `vX.Y.Z` tags from GitHub Actions, with `.dmg`, `.zip`, and checksum artifacts:
 
-- **[Última release](https://github.com/theroich/notchtambule/releases/latest)**
-- **[Todas las releases](https://github.com/theroich/notchtambule/releases)**
+- **[Latest release](https://github.com/theroich/notchtambule/releases/latest)**
+- **[All releases](https://github.com/theroich/notchtambule/releases)**
 
-El proceso de publicación y versionado está documentado en [`doc/desarrollo.md`](doc/desarrollo.md#versionado-y-releases).
+The publishing and versioning process is documented in [`doc/development.md`](doc/development.md#versioning-and-releases).
 
-## Documentación técnica
+## Technical Documentation
 
-| Documento | Contenido |
+| Document | Contents |
 |---|---|
-| [`doc/README.md`](doc/README.md) | Índice y punto de entrada |
-| [`doc/estructura.md`](doc/estructura.md) | Estructura de carpetas y responsabilidades |
-| [`doc/arquitectura.md`](doc/arquitectura.md) | Flujos, estado, servicios y decisiones de diseño |
-| [`doc/como-crear-extensiones.md`](doc/como-crear-extensiones.md) | Guía paso a paso para crear módulos nuevos |
-| [`doc/api-plugins.md`](doc/api-plugins.md) | Referencia del protocolo y de los modelos |
-| [`doc/desarrollo.md`](doc/desarrollo.md) | Build, tests, localización y releases |
+| [`doc/README.md`](doc/README.md) | Index and entry point |
+| [`doc/structure.md`](doc/structure.md) | Folder structure and responsibilities |
+| [`doc/architecture.md`](doc/architecture.md) | Flows, state, services, and design decisions |
+| [`doc/creating-extensions.md`](doc/creating-extensions.md) | Step-by-step guide to creating new modules |
+| [`doc/plugin-api.md`](doc/plugin-api.md) | Protocol and model reference |
+| [`doc/development.md`](doc/development.md) | Building, testing, localization, and releases |

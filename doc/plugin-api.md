@@ -1,10 +1,10 @@
-# Referencia de la API de módulos
+# Plugin API Reference
 
-Todos los tipos de esta página están en el target `NotchTubeAudio` y se importan con `@testable import NotchTubeAudio` en los tests.
+All types on this page live in the `NotchTubeAudio` target and are imported via `@testable import NotchTubeAudio` in tests.
 
 ## `ClipboardFeaturePlugin`
 
-Protocolo principal. Es `@MainActor`, `AnyObject` e `Identifiable` (el `id` es `String`).
+Core protocol. It is `@MainActor`, `AnyObject`, and `Identifiable` (`id` is `String`).
 
 ```swift
 @MainActor
@@ -43,50 +43,50 @@ protocol ClipboardFeaturePlugin: AnyObject, Identifiable {
 }
 ```
 
-### Requisitos y valores por defecto
+### Requirements and Defaults
 
-| Miembro | Obligatorio | Valor por defecto | Contrato |
+| Member | Required | Default value | Contract |
 |---|---|---|---|
-| `id` | Sí | — | Único, estable, con prefijo `com.notchclip.plugin.`. |
-| `displayName` | Sí | — | Nombre visible; puede usar `L10n`. |
-| `summary` | Sí | — | Descripción de una o dos líneas para Ajustes. |
-| `iconSystemName` | Sí | — | SF Symbol válido. |
-| `priority` | No | `.normal` | Ordena prompts y acciones. |
-| `defaultTriggerBehavior` | No | `.historyActionOnly` | Comportamiento inicial si el usuario no lo cambia. |
-| `supportsPrompt` | No | `defaultTriggerBehavior == .automaticPrompt` | Declara que hay prompt. |
-| `start()` | No | vacío | Se llama al registrar si está habilitado y al reactivar. |
-| `shutdown()` | No | vacío | Se llama al desactivar, reemplazar o cerrar la app. |
-| `canHandle` | Sí | — | Síncrono, rápido, sin red ni E/S. |
-| `quickActions` | No | `[]` | Acciones de la fila; se llaman solo si `canHandle` es `true`. |
-| `makePromptView` | No | `nil` | Vista del prompt contextual. |
-| `hasActivityPanel` | No | `false` | Añade pestaña de actividad. |
-| `activityPanelTitle` | No | `displayName` | Título de la pestaña. |
-| `activeTasksCount` | No | `0` | Badge de la pestaña; `0` lo oculta. |
-| `makeActivityPanelView` | No | `nil` | Contenido de la pestaña. |
-| `makeSettingsView` | No | `nil` | Vista incrustada en Ajustes. |
+| `id` | Yes | — | Unique, stable, prefixed with `com.notchclip.plugin.`. |
+| `displayName` | Yes | — | User-facing name; may use `L10n`. |
+| `summary` | Yes | — | One- or two-line description for Settings. |
+| `iconSystemName` | Yes | — | Valid SF Symbol. |
+| `priority` | No | `.normal` | Orders prompts and actions. |
+| `defaultTriggerBehavior` | No | `.historyActionOnly` | Initial behavior if the user has not changed it. |
+| `supportsPrompt` | No | `defaultTriggerBehavior == .automaticPrompt` | Declares prompt support. |
+| `start()` | No | empty | Called on registration if enabled, and when re-enabled. |
+| `shutdown()` | No | empty | Called when disabled, replaced, or on app quit. |
+| `canHandle` | Yes | — | Synchronous, fast, no network or I/O. |
+| `quickActions` | No | `[]` | Row actions; called only when `canHandle` is `true`. |
+| `makePromptView` | No | `nil` | Contextual prompt view. |
+| `hasActivityPanel` | No | `false` | Adds an activity tab. |
+| `activityPanelTitle` | No | `displayName` | Tab title. |
+| `activeTasksCount` | No | `0` | Tab badge; `0` hides it. |
+| `makeActivityPanelView` | No | `nil` | Tab contents. |
+| `makeSettingsView` | No | `nil` | View embedded in Settings. |
 
-### Orden de llamadas
+### Call Order
 
 ```
 register(plugin)
-  ├── si ya existe otro con el mismo id → shutdown() del anterior
-  ├── si está habilitado → start()
-  └── guarda el plugin en el catálogo
+  ├── if another with the same id exists → shutdown() on the previous one
+  ├── if enabled → start()
+  └── stores the plugin in the catalog
 
-captura de un ítem
+item capture
   ├── matchingPlugins → canHandle(item)
-  ├── primaryPromptPlugin → makePromptView(...) (sondeo)
+  ├── primaryPromptPlugin → makePromptView(...) (probe)
   ├── quickActions(for:context:)
-  └── makePromptView(...) (presentación real, si aplica)
+  └── makePromptView(...) (actual presentation, if applicable)
 
-desactivar
+disable
   └── shutdown()
 
-reactivar
+re-enable
   └── start()
 ```
 
-`makePromptView` puede invocarse varias veces para el mismo ítem, incluso antes de presentar nada. Debe ser barato e idempotente.
+`makePromptView` may be invoked multiple times for the same item, even before anything is presented. It must be cheap and idempotent.
 
 ## `FeaturePriority`
 
@@ -98,7 +98,7 @@ enum FeaturePriority: Int, Comparable, Sendable {
 }
 ```
 
-`matchingPlugins(for:)` ordena de mayor a menor. En empate se respeta el orden de registro.
+`matchingPlugins(for:)` sorts from highest to lowest. Ties preserve registration order.
 
 ## `FeatureTriggerBehavior`
 
@@ -109,12 +109,12 @@ enum FeatureTriggerBehavior: String, Codable, Sendable, CaseIterable {
 }
 ```
 
-| Caso | Efecto |
+| Case | Effect |
 |---|---|
-| `.automaticPrompt` | Abre el prompt del módulo al copiar un ítem compatible. |
-| `.historyActionOnly` | No abre nada; solo muestra acciones en el historial. |
+| `.automaticPrompt` | Opens the module's prompt when copying a matching item. |
+| `.historyActionOnly` | Opens nothing automatically; only shows actions in history. |
 
-El valor efectivo se lee con `FeatureRegistry.triggerBehavior(for:)` y se persiste con `setTriggerBehavior(_:for:)`.
+The effective value is read with `FeatureRegistry.triggerBehavior(for:)` and persisted with `setTriggerBehavior(_:for:)`.
 
 ## `FeatureQuickAction`
 
@@ -128,17 +128,17 @@ struct FeatureQuickAction: Identifiable {
 }
 ```
 
-- `id`: único por acción y por ítem. El patrón habitual es `"\(pluginID).<accion>.\(item.id.uuidString)"`.
-- `pluginID`: ID del módulo que la crea.
-- `title`: tooltip y etiqueta de accesibilidad. Localízalo.
-- `iconSystemName`: icono del botón circular.
-- `handler`: se ejecuta en el main actor al pulsar.
+- `id`: unique per action and per item. Standard pattern is `"\(pluginID).<action>.\(item.id.uuidString)"`.
+- `pluginID`: ID of the module creating it.
+- `title`: tooltip and accessibility label. Localize it.
+- `iconSystemName`: icon for the circular button.
+- `handler`: executed on the main actor when clicked.
 
-Las acciones se muestran en el orden devuelto por `matchingPlugins` (prioridad descendente). Si hay muchas, la fila puede quedar apretada; sé selectivo.
+Actions appear in the order returned by `matchingPlugins` (descending priority). If there are many, the row can feel crowded; be selective.
 
 ## `FeatureActionContext`
 
-Objeto `@MainActor` que da al módulo acceso controlado al sistema. También registra lo ocurrido para tests.
+`@MainActor` object that gives a module controlled access to the system. It also records calls for tests.
 
 ```swift
 @MainActor
@@ -159,15 +159,15 @@ final class FeatureActionContext {
 }
 ```
 
-| Método | Efecto real | Uso típico |
+| Method | Real effect | Typical use |
 |---|---|---|
-| `writeToClipboard` | Escribe en `NSPasteboard`, registra el resultado en el historial y reanota los módulos detectados, sin duplicar ni disparar prompts. | Copiar el resultado de una transformación. |
-| `presentPluginPrompt` | Abre el prompt del módulo para el ítem. | Abrir un prompt desde una acción rápida. |
-| `switchToPluginActivity` | Cambia a la pestaña de actividad del módulo. | Tras encolar una tarea. |
-| `hideNotch` | Colapsa el notch. | Cerrar tras una acción. |
-| `notifyUser` | Muestra un aviso breve con icono. | Confirmaciones y errores. |
+| `writeToClipboard` | Writes to `NSPasteboard`, records the result in history, and re-annotates detected modules without duplicating or triggering prompts. | Copying the result of a transformation. |
+| `presentPluginPrompt` | Opens the module's prompt for the item. | Opening a prompt from a quick action. |
+| `switchToPluginActivity` | Switches to the module's activity tab. | After queuing a task. |
+| `hideNotch` | Collapses the notch. | Closing after an action. |
+| `notifyUser` | Shows a brief toast with an icon. | Confirmations and errors. |
 
-`FeatureActionContext.noop` es un contexto sin efectos secundarios, útil para evaluar vistas o comprobar si un módulo produce acciones.
+`FeatureActionContext.noop` is a side-effect-free context useful for evaluating views or checking whether a module produces actions.
 
 ## `FeatureUserNotification`
 
@@ -178,11 +178,11 @@ struct FeatureUserNotification: Equatable, Sendable {
 }
 ```
 
-Se muestra temporalmente en el notch y se expone en `AppState.activeNotification`.
+Shown temporarily in the notch and exposed via `AppState.activeNotification`.
 
 ## `FeatureRegistry`
 
-Catálogo observable y router. Es `@MainActor @Observable`.
+Observable catalog and router. It is `@MainActor @Observable`.
 
 ```swift
 @MainActor
@@ -220,15 +220,15 @@ final class FeatureRegistry {
 }
 ```
 
-Comportamiento destacado:
+Notable behavior:
 
-- `register` reemplaza un módulo con el mismo `id` y llama a `shutdown()` del anterior.
-- Un módulo sin preferencia guardada está **habilitado** por defecto.
-- `setPluginEnabled` persiste en `SettingsManager` y llama a `start()`/`shutdown()`.
-- `primaryPromptPlugin` ignora módulos deshabilitados, no compatibles, con trigger `.historyActionOnly` o cuyo `makePromptView` devuelve `nil`.
-- `totalActiveTasksCount` suma `activeTasksCount` de los módulos habilitados y se usa para el icono de la barra de menús.
+- `register` replaces a module with the same `id` and calls `shutdown()` on the previous one.
+- A module without a saved preference is **enabled** by default.
+- `setPluginEnabled` persists to `SettingsManager` and calls `start()`/`shutdown()`.
+- `primaryPromptPlugin` skips disabled modules, non-matching modules, modules set to `.historyActionOnly`, or modules whose `makePromptView` returns `nil`.
+- `totalActiveTasksCount` sums `activeTasksCount` across enabled modules and is used for the menu bar icon.
 
-## Modelos del portapapeles
+## Clipboard Models
 
 ### `ClipboardItem`
 
@@ -249,9 +249,9 @@ struct ClipboardItem: Identifiable, Equatable, Sendable, Codable {
 }
 ```
 
-- `detectedFeatureIDs`: lo rellena `AppState` antes de guardar; sirve para badges y para persistir qué módulos entendían el ítem.
-- `contentHash`: deduplicación estable.
-- `previewTitle` / `previewSubtitle`: texto listo para la fila, ya localizado.
+- `detectedFeatureIDs`: populated by `AppState` before saving; used for badges and persisting which modules recognized the item.
+- `contentHash`: stable deduplication key.
+- `previewTitle` / `previewSubtitle`: ready-to-display row text, already localized.
 
 ### `ClipboardPayload`
 
@@ -264,11 +264,11 @@ enum ClipboardPayload: Equatable, Sendable, Codable {
 }
 ```
 
-Propiedades útiles:
+Useful properties:
 
 - `contentType`: `.plainText`, `.url`, `.image`, `.fileURLs`, `.colorHex`, `.codeSnippet`.
-- `contentHash`: prefijo por tipo + SHA-256.
-- `stringValue`: representación textual para texto, URL o rutas de archivo; `nil` para imágenes.
+- `contentHash`: type prefix + SHA-256.
+- `stringValue`: text representation for text, URL, or file paths; `nil` for images.
 
 ### `ClipboardContentType`
 
@@ -283,7 +283,7 @@ enum ClipboardContentType: String, Codable, Sendable, CaseIterable {
 }
 ```
 
-`colorHex` y `codeSnippet` son heurísticas de `ClipboardPayload.contentType` para texto.
+`colorHex` and `codeSnippet` are heuristics derived from `ClipboardPayload.contentType` for text.
 
 ### `ImagePayload`
 
@@ -309,7 +309,7 @@ struct ClipboardSourceApp: Equatable, Sendable, Codable {
 }
 ```
 
-## Estado del notch
+## Notch State
 
 ### `NotchMode`
 
@@ -345,9 +345,9 @@ protocol NotchPresenting: AnyObject {
 }
 ```
 
-`AppState.presenter` es `weak`, así que el `NotchController` debe mantener la referencia viva (lo hace `AppEnvironment`).
+`AppState.presenter` is `weak`, so `NotchController` must be kept alive externally (`AppEnvironment` holds it).
 
-## Resultado del pegado automático
+## Auto-Paste Result
 
 ### `PasteResult`
 
@@ -375,11 +375,11 @@ enum AutoPasteSkipReason: Equatable, Sendable {
 }
 ```
 
-## `SettingsManager` y módulos
+## `SettingsManager` and Modules
 
-`SettingsManager` es `@MainActor @Observable` y persiste cada cambio en `UserDefaults`.
+`SettingsManager` is `@MainActor @Observable` and persists every change to `UserDefaults`.
 
-Métodos que usa el sistema de módulos:
+Methods used by the module system:
 
 ```swift
 func isPluginEnabled(_ pluginID: String) -> Bool
@@ -391,14 +391,14 @@ func triggerBehavior(
 func setTriggerBehavior(_ behavior: FeatureTriggerBehavior, for pluginID: String)
 ```
 
-Propiedades globales relevantes:
+Relevant global properties:
 
-| Propiedad | Tipo | Rango / valor |
+| Property | Type | Range / value |
 |---|---|---|
 | `appLanguage` | `AppLanguage` | `.system`, `.spanish`, `.english` |
-| `downloadDirectory` | `URL` | Carpeta de descargas |
+| `downloadDirectory` | `URL` | Downloads folder |
 | `defaultFormat` | `AudioFormat` | `.mp3`, `.wav` |
-| `ytDlpPath` / `ffmpegPath` | `String` | Rutas absolutas |
+| `ytDlpPath` / `ffmpegPath` | `String` | Absolute paths |
 | `isClipboardMonitoringEnabled` | `Bool` | — |
 | `ignoreConfidentialPasteboardTypes` | `Bool` | — |
 | `maxClipboardHistoryItems` | `Int` | 10…500 |
@@ -406,7 +406,7 @@ Propiedades globales relevantes:
 | `autoPasteOnSelect` | `Bool` | — |
 | `promptAutoDismissSeconds` | `Double` | 3…15 |
 
-## Localización
+## Localization
 
 ```swift
 enum L10n {
@@ -424,15 +424,15 @@ enum L10n {
 }
 ```
 
-- `L10n.string("clave")` resuelve en el idioma activo.
-- `L10n.format("clave", arg1, arg2)` aplica el locale y los especificadores.
-- Si falta una clave, cae a español y, si tampoco existe, devuelve la propia clave. Añade siempre `es` y `en`.
+- `L10n.string("key")` resolves in the active language.
+- `L10n.format("key", arg1, arg2)` applies the locale and format specifiers.
+- If a key is missing, it falls back to Spanish, and if still missing, returns the key itself. Always provide both `es` and `en`.
 
-## Protocolos inyectables para tests
+## Injectable Protocols for Tests
 
 ### `PasteboardReading`
 
-Abstracción del portapapeles usada por `ClipboardMonitor`, `ClipboardHistoryStore` y sus tests.
+Clipboard abstraction used by `ClipboardMonitor`, `ClipboardHistoryStore`, and their tests.
 
 ```swift
 @MainActor
@@ -448,15 +448,15 @@ protocol PasteboardReading: AnyObject {
 }
 ```
 
-`SystemPasteboardReader` es la implementación real. Consulta `ClipboardMonitorTests` para ver un `MockPasteboard`.
+`SystemPasteboardReader` is the production implementation. See `ClipboardMonitorTests` for a `MockPasteboard` example.
 
 ### `AutoPasteSystemEnvironment`
 
-Permite simular Accesibilidad, `SecureEventInput`, foco y síntesis de teclas en `AutoPasteServiceTests`.
+Allows simulating Accessibility, `SecureEventInput`, focus, and key synthesis in `AutoPasteServiceTests`.
 
 ### `YouTubeMetadataFetching`
 
-Permite sustituir el servicio oEmbed en `YouTubeAudioFeaturePlugin`.
+Allows substituting the oEmbed service in `YouTubeAudioFeaturePlugin`.
 
 ## `Logging`
 
@@ -472,4 +472,4 @@ enum Log {
 }
 ```
 
-Usa `Log.<categoría>.info/debug/warning/error` con `privacy: .public` solo para datos no sensibles. No registres contenido del portapapeles.
+Use `Log.<category>.info/debug/warning/error` with `privacy: .public` only for non-sensitive data. Never log clipboard contents.

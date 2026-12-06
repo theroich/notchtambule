@@ -1,0 +1,265 @@
+# Architecture
+
+## Principles
+
+1. **An explicit composition root.** `AppEnvironment` creates and wires all dependencies once on the main actor. There are no scattered singletons or lazy initializations of global services.
+2. **State drives the UI.** `AppState` is the observable state machine. `NotchRootView` only renders the state; `NotchController` only bridges it to the window.
+3. **Modules do not touch the system.** A module does not write to `NSPasteboard`, open the notch, or know about AppKit beyond SwiftUI. It uses `FeatureActionContext`.
+4. **All UI and state code lives on the main actor.** External processes and `Pipe` handlers deliver work to the main actor via `Task { @MainActor ... }`.
+5. **Tests can substitute the system.** `PasteboardReading`, `AutoPasteSystemEnvironment`, and `YouTubeMetadataFetching` are injectable protocols.
+
+## Composition Root
+
+`AppEnvironment` is the production composition root and the only place where all services are connected. The only other place that constructs concrete modules is the compatibility initializer `SettingsView(settings:)`, intended for previews and tests; if you add a module, keep both in sync.
+
+```swift
+let settings = SettingsManager()
+let downloads = DownloadManager(settings: settings)
+let youtube = YouTubeAudioFeaturePlugin(settings: settings, downloadManager: downloads)
+let urlCleaner = URLCleanerFeaturePlugin()
+let jsonFormatter = JSONFormatterFeaturePlugin()
+let colorConverter = ColorConverterFeaturePlugin()
+let ocr = OCRFeaturePlugin()
+
+let clipboard = ClipboardMonitor(settings: settings)
+let historyStore = ClipboardHistoryStore(settings: settings, clipboardMonitor: clipboard)
+let registry = FeatureRegistry(settings: settings, plugins: [
+    youtube, urlCleaner, jsonFormatter, colorConverter, ocr
+])
+
+let autoPaste = AutoPasteService()
+let appState = AppState(
+    settings: settings,
+    historyStore: historyStore,
+    featureRegistry: registry,
+    autoPasteService: autoPaste
+)
+let notch = NotchController(appState: appState, settings: settings)
+
+appState.presenter = notch
+clipboard.onCapture = { [weak appState] item in
+    appState?.handleCapturedItem(item)
+}
+```
+
+Consequences:
+
+- Adding a module is just adding one line to the `FeatureRegistry` array.
+- Swapping a service for a mock is changing construction in this single file.
+- Production views receive `AppEnvironment` (or individual pieces) via injection; they never read singletons.
+
+## Lifecycle
+
+```
+applicationDidFinishLaunching
+  └── AppEnvironment.start()
+       ├── NSApp.setActivationPolicy(.accessory)   # no Dock icon
+       ├── AutoPasteService.startObservingFrontmostApplications()
+       ├── FeatureRegistry.startAllEnabled()       # start() on each enabled module
+       ├── NotchController.start()                 # mouse monitors + timers
+       └── ClipboardMonitor.start()                # clipboard polling
+
+applicationWillTerminate
+  └── AppEnvironment.shutdown()
+       ├── ClipboardMonitor.stop()
+       ├── NotchController.stop()
+       ├── AutoPasteService.stopObservingFrontmostApplications()
+       ├── AppState.shutdown()                     # module shutdown + history flush
+       └── DownloadManager.terminateAllProcesses()
+```
+
+`LSUIElement = true` in `Info.plist` makes the app menu-bar-only. `AppDelegate` also sets `.accessory` so `swift run` behaves identically.
+
+## Clipboard Capture Flow
+
+```
+NSPasteboard.general
+        │  0.6 s timer · changeCount changed
+        ▼
+ClipboardMonitor.poll()
+        │  ignores: own writes, internal marker, confidential types
+        │  extracts: files > PNG/TIFF image > http(s) URL > text
+        │  deduplicates consecutive copies by contentHash
+        ▼
+ClipboardItem
+        │  onCapture
+        ▼
+AppState.handleCapturedItem(item)
+        │
+        ├── FeatureRegistry.matchingPlugins(for:)      # enabled + canHandle
+        ├── item.detectedFeatureIDs = ids              # annotated for badges & actions
+        ├── ClipboardHistoryStore.record(item)         # dedupe, pin, retention, persistence
+        └── FeatureRegistry.primaryPromptPlugin(for:)  # highest priority with .automaticPrompt
+                 │
+                 ├── yes: AutoPasteService.rememberFrontmostApp()
+                 │        notchMode = .promptingFeature(...)
+                 │        presenter.presentPrompt()
+                 └── no: item stays in history without opening the notch
+```
+
+Important details:
+
+- **Startup:** `ClipboardMonitor.start()` records the current `changeCount`. Anything already on the clipboard when the app launches is not captured.
+- **Own writes:** `ClipboardHistoryStore.copyToPasteboard(_:)` calls `ignoreNextChangeCount()` before and after writing so the monitor does not re-capture the item or trigger a prompt.
+- **Confidentiality:** when `settings.ignoreConfidentialPasteboardTypes` is enabled, types `org.nspasteboard.ConcealedType`, `TransientType`, `AutoGeneratedType`, and common password-manager markers are discarded.
+- **Deduplication:** `ClipboardPayload.contentHash` uses SHA-256 of the text, normalized URL, file paths, or image hash. If the same content is copied twice in a row, no new event is emitted.
+
+## Module Routing
+
+`FeatureRegistry` maintains the catalog and answers three questions:
+
+| Question | Method | Rule |
+|---|---|---|
+| Which modules understand this item? | `matchingPlugins(for:)` | Enabled and `canHandle(item) == true`, ordered by descending `priority` and registration order on ties. |
+| Should a prompt open automatically? | `primaryPromptPlugin(for:context:)` | First matching module whose `triggerBehavior == .automaticPrompt` and whose `makePromptView(...) != nil`. |
+| Which buttons appear on the row? | `quickActions(for:context:)` | All actions from all matching modules, in the same priority order. |
+
+Priorities:
+
+| Value | Typical use |
+|---|---|
+| `.high` (100) | Rich actions with proactive prompt, such as YouTube Audio. |
+| `.normal` (50) | Specific transformers: JSON, URL cleaning. |
+| `.low` (10) | Generic or convenience actions: color conversion, casing. |
+
+The trigger mode is stored per module in `SettingsManager` (`pluginTriggerBehaviors`) and can be:
+
+- `.automaticPrompt`: when copying a matching item, the notch opens with the module's prompt.
+- `.historyActionOnly`: opens nothing automatically; only shows its actions in the history row.
+
+The user can change it in **Settings → Modules** if the module exposes a prompt. The UI checks `pluginSupportsPrompt(_:)`, which checks `supportsPrompt` or, as a fallback, whether `makePromptView` returns a view for an empty item.
+
+## Notch State Machine
+
+`NotchMode` has three mutually exclusive states:
+
+```
+                 ┌──────────────────────────────┐
+                 │            .idle             │
+                 └──────────────┬───────────────┘
+        matching copy           │        hover / menu / action
+        with .automaticPrompt   │
+                 ┌──────────────▼────────────┐
+                 │ .promptingFeature(id,item)│
+                 └──────────────┬────────────┘
+        complete/cancel         │      module requests activity
+                 ┌──────────────▼────────────┐
+                 │  .showingPanel(tab:)      │
+                 │  ├─ .clipboardHistory     │
+                 │  └─ .pluginActivity(id)   │
+                 └───────────────────────────┘
+```
+
+Rules:
+
+- `AppState` is the only type that mutates `notchMode`.
+- `NotchPresenting` is the contract with the real presenter. `NotchController` implements it; tests use a fake presenter.
+- `NotchRootView` switches the rendered view based on `notchMode`. In `.idle`, it returns minimal content so the window does not flicker.
+- `activeTab` is validated before presenting: if an activity tab's module was disabled, it falls back to `.clipboardHistory`.
+- `completePrompt(for:)` switches to the activity tab if the module has `hasActivityPanel`; otherwise it collapses the notch.
+
+### Presentation and Geometry
+
+`NotchController` uses `DynamicNotchKit` and adds:
+
+- **Proximity zones:** `NotchGeometry` computes the notch rectangle, a trigger zone with a 15 pt margin, and a retention zone with a 25 pt margin.
+- **Dual event sources:** global and local `mouseMoved` monitors, plus a 250 ms timer as a safety net (global monitors may not receive events over the panel itself).
+- **Transition queue:** `DynamicNotch` animations are asynchronous; `enqueueTransition` serializes `hide`/`expand` so "cancel and open something else" does not end with the panel hidden.
+- **Timers:** prompt auto-dismiss (`settings.promptAutoDismissSeconds`, between 3 and 15 s), panel auto-hide, and collapse with a 220 ms grace period after leaving the zone.
+- **Multi-display:** prompts prefer the screen with a notch; panels use the cursor's screen or the primary screen. If the screen changes, the window is recreated.
+- **Immediate paste:** `hideImmediatelyForAutoPaste()` calls `resignKey()` and `orderOut(nil)` before sending `⌘V` so it does not wait for the close animation.
+
+### Global Hotkey and Keyboard Navigation (`⌃⌘V`)
+
+- **`GlobalHotKeyService`:** registers `⌃⌘V` (`HotKey.clipboardDefault`) via Carbon (`RegisterEventHotKey` + `InstallEventHandler` in `CarbonHotKeyRegistrar`) during `AppEnvironment.start()` and unregisters it in `shutdown()`. Using Carbon allows consuming the event globally without requiring Accessibility permission just to open the notch. If another app already holds the shortcut (`eventHotKeyExistsErr`), it logs a warning and leaves the rest of the app operational (shortcut customization is out of scope for now).
+- **Selection state in `AppState`:** `openClipboardFromHotKey()` remembers the frontmost app before activating the panel, cancels any active prompt, switches to `.showingPanel(tab: .clipboardHistory)`, selects the first item in `historyStore.filteredItems` (`selectedClipboardItemID`), enables `isKeyboardNavigationActive`, and requests panel focus (`focusNotchForKeyboardInput()`). `moveClipboardSelection(_:)` moves up or down without wrapping at the ends; `reconcileClipboardSelection()` adjusts selection if search, filters, or retention change; `confirmClipboardSelection(forceCopyOnly:)` reuses `autoPaste(item:forceCopyOnly:)` while preventing concurrent executions.
+- **Focus and local key monitor in `NotchController`:** `focusNotchForKeyboardInput()` installs an `NSEvent.addLocalMonitorForEvents(matching: .keyDown)` only while the panel is open in keyboard mode and makes the `NSPanel` key (`NSApp.activate(ignoringOtherApps: true)` + `window.makeKeyAndOrderFront(nil)`). `NotchController.keyboardCommand(for:)` translates `↑`/`↓`, `Return`/`Enter` (ignoring `isARepeat`, with `⌥ + Enter` to copy only), and `Esc`, letting all other keys pass through to the search `TextField`. The monitor is removed when hiding, closing, or switching to a prompt.
+- **Localization keys:** `clipboard.keyboard.hint` (visual hint `↑↓ navigate · ↵ paste · esc close`), and `settings.clipboard.hotkey.{title,active,conflict,inactive}` for the shortcut status in Settings.
+
+## Auto-Paste
+
+`AppState.autoPaste(item:forceCopyOnly:)` follows this sequence:
+
+1. `historyStore.copyToPasteboard(item)` writes the payload and arms monitor deduplication.
+2. If `forceCopyOnly` (for example, `⌥ + click`), returns `.copiedOnly(reason: .forcedCopyModifier)`.
+3. If `settings.autoPasteOnSelect` is disabled, returns `.copiedOnly(reason: .disabledInSettings)`.
+4. If Accessibility permission is missing, warns and returns `.copiedOnly(reason: .accessibilityPermissionMissing)`.
+5. Immediately hides the notch.
+6. `AutoPasteService.paste()`:
+   - re-checks Accessibility,
+   - rejects if `SecureEventInput` is active (password field),
+   - resolves the target app (remembered or frontmost),
+   - activates it and waits for it to become frontmost (up to 4 attempts of 25 ms),
+   - re-checks `SecureEventInput`,
+   - synthesizes `⌘V` with `CGEvent` (`kVK_ANSI_V` + `.maskCommand`) on `.cghidEventTap`.
+7. Returns `PasteResult` and updates the row's visual feedback (`Copied` / `Pasted`).
+
+The app never fails silently: any fallback to copy-only produces a `PasteResult.copiedOnly(reason:)` and, when applicable, a notch notification.
+
+## Persistence
+
+### Preferences
+
+`SettingsManager` writes every change to `UserDefaults` immediately and publishes values with `@Observable`. Main keys:
+
+| Key | Contents |
+|---|---|
+| `notchtube.appLanguage` | Selected language (`system`, `es`, `en`). |
+| `notchtube.downloadDirectory` | Downloads folder. |
+| `notchtube.defaultFormat` | Default format (`mp3`, `wav`, `mp4_720p`, `mp4_1080p`). Legacy `mp3`/`wav` values migrate seamlessly and any unknown value falls back to `mp3`. |
+| `notchtube.ytDlpPath` / `notchtube.ffmpegPath` | Binary paths. |
+| `notchtube.clipboardMonitoring` | Automatic monitoring. |
+| `notchtube.ignoreConfidentialTypes` | Privacy filter. |
+| `notchtube.maxClipboardHistoryItems` | Limit (10…500). |
+| `notchtube.persistClipboardHistory` | Persistence across restarts. |
+| `notchtube.autoPasteOnSelect` | Paste on click. |
+| `notchtube.promptDuration` | Prompt auto-dismiss (3…15 s). |
+| `notchtube.pluginEnabledStates` | `[pluginID: Bool]`. |
+| `notchtube.pluginTriggerBehaviors` | `[pluginID: String]`. |
+
+New modules do not need to touch `SettingsManager` to be enabled or disabled: the registry persists their state automatically. They only add their own keys if they have module-specific preferences.
+
+### History
+
+`ClipboardStorage` stores files at:
+
+```
+~/Library/Application Support/NotchTubeAudio/ClipboardHistory/
+├── history.json          # metadata index
+└── Images/
+    └── <UUID>.png        # image blobs
+```
+
+- Images are stored externally so `history.json` does not bloat with base64.
+- Writes are **debounced** (500 ms by default) to avoid blocking the main actor during rapid copies.
+- `flushPendingPersistence()` forces a flush on shutdown.
+- Each persisted image is capped at 15 MB (`defaultMaxImageBytes`).
+- When pruning for retention, deleting an item, or clearing history, associated image files are also removed.
+
+### Retention
+
+`ClipboardHistoryStore.enforceRetentionLimit()` removes the oldest **unpinned** items until `maxClipboardHistoryItems` is respected. Pinned items are never pruned automatically.
+
+## Concurrency (Swift 6)
+
+- `AppState`, `FeatureRegistry`, `SettingsManager`, `ClipboardHistoryStore`, `ClipboardMonitor`, `NotchController`, `DownloadManager`, and all modules are `@MainActor`.
+- `Pipe` handlers and `Process.terminationHandler` run off the main actor; the code dispatches back via `Task { @MainActor ... }`.
+- `LineAccumulator` is designed to accumulate stdout/stderr lines safely across threads.
+- Metadata tasks and timers are canceled in `shutdown()` or when switching prompts to prevent stale updates.
+- `DynamicNotch` is used from the main actor; the `@retroactive @unchecked Sendable` extension documents that boundary.
+
+## Privacy and Security
+
+- Clipboard contents never leave the Mac, except for the URL that the YouTube Audio module sends to YouTube's oEmbed endpoint to fetch title, channel, and thumbnail.
+- The **OCR Text** module (`OCRFeaturePlugin`) performs recognition entirely locally using `Vision` (`VNRecognizeTextRequest` on `CGImageSourceCreateWithData` off the main actor) with no network, no telemetry, and without writing recognized text to logs. Its preferences are stored in `OCRSettingsStore` (`notchtube.ocr.*`).
+- There is no telemetry, no accounts, and no sync.
+- The app is not sandboxed (`com.apple.security.app-sandbox = false`) so it can launch `yt-dlp`/`ffmpeg` and write to the user-chosen folder.
+- Confidential types are discarded before creating a `ClipboardItem`.
+- Auto-paste falls back to copy-only if it detects `SecureEventInput`.
+
+## Known Limits
+
+- **Compiled-in modules:** there is no dynamic bundle loading. Adding a new module requires rebuilding the app and registering it in `AppEnvironment`.
+- **Single automatic prompt:** if multiple high-priority modules match, the first wins; the rest remain available as quick actions.
+- **In-memory history:** the index is loaded in full on launch. It is bounded by `maxClipboardHistoryItems` (maximum 500).
+- **YouTube Audio & Video (`com.notchclip.plugin.youtube-audio`) depends on external binaries:** without `yt-dlp` and `ffmpeg`, the module detects links, but cannot download or merge MP4 video. `DownloadFormat` unifies audio (`mp3`, `wav`) and video (`mp4_720p`, `mp4_1080p`), and `YTDLPCommandBuilder` purely builds arguments for audio extraction or MP4 merging (with a `web_embedded` fallback on HTTP 403). The `pluginID` remains unchanged to preserve enabled state and trigger behavior stored in `UserDefaults`.

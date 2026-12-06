@@ -1,17 +1,17 @@
 # Changelog
 
-Todos los cambios relevantes de **Notchtambule**. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado [SemVer](https://semver.org/lang/es/).
+All notable changes to **Notchtambule**. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-Las versiones anteriores a la 0.1.6 están documentadas en las [notas de cada release](https://github.com/theroich/notchtambule/releases).
+Releases prior to 0.1.6 are documented in the [release notes](https://github.com/theroich/notchtambule/releases).
 
 ## [0.1.7] - 2026-11-24
 
 ### Changed
 
-- **Interfaz: la pill de filtro «Fijados» ya no muestra el emoji 📌**. Conserva el icono de pin del sistema y deja el texto limpio, tanto en inglés («Pinned») como en español («Fijados»).
+- **UI: the "Pinned" filter pill no longer displays the 📌 emoji.** It keeps the system pin icon and leaves clean text in both English ("Pinned") and Spanish ("Fijados").
 
 ## [0.1.6] - 2026-11-24
 
 ### Fixed
 
-- **File Actions: la app se cerraba inesperadamente al abrir la ruta de un fichero en la terminal** (reproducido con Ghostty; afectaba igual a Terminal, iTerm2, Warp, kitty y Alacritty). El `completionHandler` que se pasa a `NSWorkspace.open(_:withApplicationAt:configuration:completionHandler:)` heredaba el aislamiento `@MainActor` de `SystemFileActionPerformer`, pero AppKit lo invoca en una cola concurrente (`com.apple.launchservices.open-queue`): la comprobación de ejecutor del runtime de Swift 6 fallaba y el proceso moría con `SIGTRAP` (`dispatch_assert_queue`). Ahora el closure se marca `@Sendable`, el nombre localizado de la terminal se resuelve antes de la llamada —en el main actor— y dentro del closure solo se usan valores `Sendable`. ([#24](https://github.com/theroich/notchtambule/issues/24))
+- **File Actions: the app crashed when opening a file path in the terminal** (reproduced with Ghostty; equally affected Terminal, iTerm2, Warp, kitty, and Alacritty). The `completionHandler` passed to `NSWorkspace.open(_:withApplicationAt:configuration:completionHandler:)` inherited `@MainActor` isolation from `SystemFileActionPerformer`, but AppKit invokes it on a concurrent queue (`com.apple.launchservices.open-queue`): the Swift 6 runtime executor check failed and the process terminated with `SIGTRAP` (`dispatch_assert_queue`). The closure is now marked `@Sendable`, the localized terminal name is resolved before the call—on the main actor—and only `Sendable` values are used inside the closure. ([#24](https://github.com/theroich/notchtambule/issues/24))
