@@ -1,0 +1,36 @@
+Sources/NotchTubeAudio/App/AppEnvironment.swift
+  h_c714c5d6d16f81 27,66,71-72,89
+Sources/NotchTubeAudio/Models/ClipboardItem.swift
+  h_c714c5d6d16f81 59-63
+Sources/NotchTubeAudio/Models/ClipboardPayload.swift
+  h_c714c5d6d16f81 128-139
+Sources/NotchTubeAudio/Resources/Localizable.xcstrings
+  h_c714c5d6d16f81 293-309,344-377
+Sources/NotchTubeAudio/Services/NotchController.swift
+  h_c714c5d6d16f81 17,273-274,306-308
+Sources/NotchTubeAudio/Services/URLOpener.swift
+  h_c714c5d6d16f81 1-29
+Sources/NotchTubeAudio/State/AppState.swift
+  h_c714c5d6d16f81 56,100-101,107,352-378
+Sources/NotchTubeAudio/Views/Clipboard/ClipboardHistoryView.swift
+  h_c714c5d6d16f81 22,66-68,94,256-264
+Sources/NotchTubeAudio/Views/Clipboard/ClipboardItemRowView.swift
+  h_c714c5d6d16f81 24,28-31,307-325
+Sources/NotchTubeAudio/Views/NotchRootView.swift
+  h_c714c5d6d16f81 143-145
+Tests/NotchTubeAudioTests/ClipboardHotKeyNavigationTests.swift
+  h_c714c5d6d16f81 453-455
+Tests/NotchTubeAudioTests/OpenLinkActionTests.swift
+  h_c714c5d6d16f81 1-298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c70e33b49ae28c043a28132d1c3a7e12ea250c94",
+  "prompts": {},
+  "humans": {
+    "h_c714c5d6d16f81": {
+      "author": "roicastrocasal <roicc@inditex.com>"
+    }
+  }
+}
