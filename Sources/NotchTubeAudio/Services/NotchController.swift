@@ -14,6 +14,7 @@ enum NotchKeyboardCommand: Equatable, Sendable {
     case moveDown
     case confirm
     case copyOnly
+    case openLink
     case dismiss
 }
 
@@ -269,6 +270,8 @@ final class NotchController: NotchPresenting {
             Task { @MainActor [weak appState] in
                 await appState?.confirmClipboardSelection(forceCopyOnly: true)
             }
+        case .openLink:
+            appState.openSelectedClipboardLink()
         case .dismiss:
             appState.hideNotch()
         }
@@ -299,6 +302,9 @@ final class NotchController: NotchPresenting {
             guard !isARepeat else { return nil }
             if relevantModifiers == .option {
                 return .copyOnly
+            }
+            if relevantModifiers == .command {
+                return .openLink
             }
             return relevantModifiers.isEmpty ? .confirm : nil
         case kVK_Escape:

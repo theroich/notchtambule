@@ -19,6 +19,7 @@ struct ClipboardHistoryView: View {
     var isKeyboardNavigationActive: Bool = false
     var onReconcileSelection: (() -> Void)? = nil
     var onSelectItem: (@MainActor (ClipboardItem, Bool) async -> PasteResult)? = nil
+    var onOpenLink: ((ClipboardItem) -> Void)? = nil
 
     @State private var feedbackItemID: UUID?
     @State private var feedbackState: ClipboardItemClickFeedback = .copied
@@ -62,6 +63,9 @@ struct ClipboardHistoryView: View {
                                     onCopy: {
                                         handleCopy(item)
                                     },
+                                    onOpenLink: (item.webURL != nil && onOpenLink != nil) ? {
+                                        onOpenLink?(item)
+                                    } : nil,
                                     onTogglePin: {
                                         store.togglePin(item.id)
                                     },
@@ -87,7 +91,7 @@ struct ClipboardHistoryView: View {
             if isKeyboardNavigationActive && !filteredItems.isEmpty {
                 HStack(spacing: 4) {
                     Spacer(minLength: 0)
-                    Text(L10n.string("clipboard.keyboard.hint"))
+                    Text(keyboardHintText(for: filteredItems))
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(.white.opacity(0.45))
                     Spacer(minLength: 0)
@@ -248,6 +252,15 @@ struct ClipboardHistoryView: View {
     }
 
     // MARK: - Helpers
+
+    private func keyboardHintText(for filteredItems: [ClipboardItem]) -> String {
+        if let selectedItemID,
+           let selectedItem = filteredItems.first(where: { $0.id == selectedItemID }),
+           selectedItem.webURL != nil {
+            return L10n.string("clipboard.keyboard.hint.link")
+        }
+        return L10n.string("clipboard.keyboard.hint")
+    }
 
     private func listHeight(for count: Int) -> CGFloat {
         let rows = max(count, 1)

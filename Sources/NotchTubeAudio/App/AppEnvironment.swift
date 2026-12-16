@@ -24,6 +24,7 @@ final class AppEnvironment {
     let historyStore: ClipboardHistoryStore
     let featureRegistry: FeatureRegistry
     let autoPasteService: AutoPasteService
+    let urlOpener: SystemURLOpener
     let appState: AppState
     let clipboardMonitor: ClipboardMonitor
     let globalHotKeyService: GlobalHotKeyService
@@ -62,11 +63,13 @@ final class AppEnvironment {
             ]
         )
         let autoPasteService = AutoPasteService()
+        let urlOpener = SystemURLOpener()
         let appState = AppState(
             settings: settings,
             historyStore: historyStore,
             featureRegistry: featureRegistry,
-            autoPasteService: autoPasteService
+            autoPasteService: autoPasteService,
+            urlOpener: urlOpener
         )
         let notch = NotchController(appState: appState, settings: settings)
         let globalHotKeyService = GlobalHotKeyService()
@@ -83,6 +86,7 @@ final class AppEnvironment {
         self.historyStore = historyStore
         self.featureRegistry = featureRegistry
         self.autoPasteService = autoPasteService
+        self.urlOpener = urlOpener
         self.appState = appState
         self.clipboardMonitor = clipboard
         self.globalHotKeyService = globalHotKeyService

@@ -53,6 +53,7 @@ final class AppState {
     let historyStore: ClipboardHistoryStore
     let featureRegistry: FeatureRegistry
     let autoPasteService: AutoPasteService
+    let urlOpener: any URLOpening
 
     private(set) var notchMode: NotchMode = .idle
     var activeTab: NotchPanelTab = .clipboardHistory
@@ -96,12 +97,14 @@ final class AppState {
         settings: SettingsManager,
         historyStore: ClipboardHistoryStore,
         featureRegistry: FeatureRegistry,
-        autoPasteService: AutoPasteService = AutoPasteService()
+        autoPasteService: AutoPasteService = AutoPasteService(),
+        urlOpener: any URLOpening = SystemURLOpener()
     ) {
         self.settings = settings
         self.historyStore = historyStore
         self.featureRegistry = featureRegistry
         self.autoPasteService = autoPasteService
+        self.urlOpener = urlOpener
     }
 
     // MARK: - Clipboard flow
@@ -345,6 +348,33 @@ final class AppState {
             clearKeyboardSelection()
         }
         return result
+    }
+
+    /// Opens a link-type clipboard item in the operating system's default browser.
+    @discardableResult
+    func openLink(for item: ClipboardItem) -> Bool {
+        guard let url = item.webURL else {
+            return false
+        }
+
+        if urlOpener.open(url) {
+            activeNotification = nil
+            hideNotch()
+            return true
+        } else {
+            notifyUser(
+                message: L10n.string("clipboard.row.open_link.failed"),
+                icon: "exclamationmark.triangle"
+            )
+            return false
+        }
+    }
+
+    /// Opens the currently selected clipboard item in the default browser if it is a link.
+    @discardableResult
+    func openSelectedClipboardLink() -> Bool {
+        guard let item = selectedClipboardItem else { return false }
+        return openLink(for: item)
     }
 
     private func clearKeyboardSelection() {

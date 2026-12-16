@@ -125,6 +125,18 @@ enum ClipboardPayload: Equatable, Sendable, Codable {
         }
     }
 
+    /// Valid `http://` or `https://` web URL if this payload represents a link.
+    var webURL: URL? {
+        guard case .url(let url, _) = self,
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty else {
+            return nil
+        }
+        return url
+    }
+
     private static func sha256(_ string: String) -> String {
         let digest = SHA256.hash(data: Data(string.utf8))
         return digest.map { String(format: "%02x", $0) }.joined()

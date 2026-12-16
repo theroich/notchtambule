@@ -56,6 +56,11 @@ struct ClipboardItem: Identifiable, Equatable, Sendable, Codable {
         payload.contentHash
     }
 
+    /// Valid `http://` or `https://` web URL if this item represents a link.
+    var webURL: URL? {
+        payload.webURL
+    }
+
     /// Single-line title suitable for list rows and compact notch views.
     var previewTitle: String {
         switch payload {

@@ -290,6 +290,23 @@
         }
       }
     },
+    "clipboard.keyboard.hint.link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑↓ navigate · ↵ paste · ⌘↵ open · esc close"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑↓ navegar · ↵ pegar · ⌘↵ abrir · esc cerrar"
+          }
+        }
+      }
+    },
     "clipboard.row.copied" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -320,6 +337,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clic para copiar al portapapeles"
+          }
+        }
+      }
+    },
+    "clipboard.row.open_link.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not open link in default browser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir el enlace en el navegador por defecto"
+          }
+        }
+      }
+    },
+    "clipboard.row.open_link.help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in default browser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en el navegador por defecto"
           }
         }
       }

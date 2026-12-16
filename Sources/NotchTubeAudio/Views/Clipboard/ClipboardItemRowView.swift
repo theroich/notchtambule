@@ -21,8 +21,13 @@ struct ClipboardItemRowView: View {
     var isAutoPasteEnabled: Bool = false
     var isSelected: Bool = false
     let onCopy: () -> Void
+    var onOpenLink: (() -> Void)? = nil
     let onTogglePin: () -> Void
     let onRemove: () -> Void
+
+    var showsOpenLinkAction: Bool {
+        onOpenLink != nil && item.webURL != nil
+    }
 
     @State private var isHovered = false
 
@@ -297,6 +302,25 @@ struct ClipboardItemRowView: View {
                     .buttonStyle(.plain)
                     .help(action.title)
                     .accessibilityLabel(action.title)
+                }
+
+                if let onOpenLink, item.webURL != nil {
+                    Button(action: onOpenLink) {
+                        Image(systemName: "arrow.up.right.square")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.90))
+                            .frame(width: 24, height: 24)
+                            .background(
+                                Circle().fill(.white.opacity(0.13))
+                            )
+                            .overlay {
+                                Circle().strokeBorder(.white.opacity(0.20), lineWidth: 0.8)
+                            }
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.string("clipboard.row.open_link.help"))
+                    .accessibilityLabel(L10n.string("clipboard.row.open_link.help"))
                 }
 
                 Button(action: onTogglePin) {

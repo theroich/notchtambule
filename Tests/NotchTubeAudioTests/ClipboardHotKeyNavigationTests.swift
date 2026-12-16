@@ -450,6 +450,9 @@ struct ClipboardHotKeyNavigationTests {
         #expect(NotchController.keyboardCommand(keyCode: UInt16(kVK_ANSI_KeypadEnter), modifierFlags: [], isARepeat: false) == .confirm)
         #expect(NotchController.keyboardCommand(keyCode: UInt16(kVK_Return), modifierFlags: [], isARepeat: true) == nil)
         #expect(NotchController.keyboardCommand(keyCode: UInt16(kVK_Return), modifierFlags: [.option], isARepeat: false) == .copyOnly)
+        #expect(NotchController.keyboardCommand(keyCode: UInt16(kVK_Return), modifierFlags: [.command], isARepeat: false) == .openLink)
+        #expect(NotchController.keyboardCommand(keyCode: UInt16(kVK_ANSI_KeypadEnter), modifierFlags: [.command], isARepeat: false) == .openLink)
+        #expect(NotchController.keyboardCommand(keyCode: UInt16(kVK_Return), modifierFlags: [.command], isARepeat: true) == nil)
 
         // Escape
         #expect(NotchController.keyboardCommand(keyCode: UInt16(kVK_Escape), modifierFlags: [], isARepeat: false) == .dismiss)

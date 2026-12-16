@@ -140,6 +140,9 @@ struct NotchRootView: View {
             onSelectItem: { item, forceCopyOnly in
                 appState.selectClipboardItem(item.id)
                 return await appState.autoPaste(item: item, forceCopyOnly: forceCopyOnly)
+            },
+            onOpenLink: { item in
+                appState.openLink(for: item)
             }
         )
     }
