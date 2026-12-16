@@ -4,6 +4,16 @@ All notable changes to **Notchtambule**. The format is based on [Keep a Changelo
 
 Releases prior to 0.1.6 are documented in the [release notes](https://github.com/theroich/notchtambule/releases).
 
+## [0.1.8] - 2026-12-16
+
+### Added
+
+- **Clipboard links: open copied links in the default browser.** Every link-type (`http`/`https`) item in the clipboard history now shows an "Open in default browser" action button, and supports `⌘↵` when navigating with `⌃⌘V` (with a contextual footer hint).
+
+### Changed
+
+- **Documentation:** translated README, changelog, and technical documentation to English.
+
 ## [0.1.7] - 2026-11-24
 
 ### Changed
