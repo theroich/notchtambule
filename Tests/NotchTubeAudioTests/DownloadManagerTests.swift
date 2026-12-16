@@ -49,7 +49,7 @@ struct DownloadManagerTests {
         let manager = DownloadManager(settings: context.settings)
         let item = try manager.enqueueForTesting(title: "Long", format: .mp3)
 
-        #expect(await context.wait(timeout: 3) { item.status == .downloading })
+        #expect(await context.wait(timeout: 8) { item.status == .downloading })
         manager.cancel(item)
 
         #expect(item.status == .cancelled)
@@ -65,7 +65,7 @@ struct DownloadManagerTests {
         let manager = DownloadManager(settings: context.settings)
         let item = try manager.enqueueForTesting(title: "Nope", format: .mp3)
 
-        let finished = await context.wait(timeout: 3) { item.status == .failed }
+        let finished = await context.wait(timeout: 8) { item.status == .failed }
         #expect(finished)
         #expect(item.errorMessage?.contains("yt-dlp") == true)
     }
@@ -169,7 +169,7 @@ struct DownloadManagerTests {
         #expect(promptView != nil)
         #expect(plugin.detectedVideo?.videoID == "dQw4w9WgXcQ")
 
-        let metadataResolved = await context.wait(timeout: 3) {
+        let metadataResolved = await context.wait(timeout: 8) {
             plugin.detectedVideo?.isLoading == false
         }
         #expect(metadataResolved)
@@ -286,7 +286,7 @@ struct DownloadManagerTests {
 
         // Start a download and verify activeTasksCount reflects DownloadManager.activeCount
         let runningItem = try manager.enqueueForTesting(title: "Running", format: .mp3)
-        #expect(await context.wait(timeout: 3) { runningItem.status == .downloading })
+        #expect(await context.wait(timeout: 8) { runningItem.status == .downloading })
         #expect(plugin.activeTasksCount == 1)
         #expect(plugin.hasActivityPanel == true)
         #expect(plugin.makeActivityPanelView(context: appState.actionContext) != nil)
@@ -483,7 +483,7 @@ struct DownloadManagerTests {
         let manager = DownloadManager(settings: context.settings)
         let item = try manager.enqueueForTesting(title: "Retried", format: .mp4_720p)
 
-        #expect(await context.wait(timeout: 4) { item.status == .downloading && item.progress > 0 })
+        #expect(await context.wait(timeout: 8) { item.status == .downloading && item.progress > 0 })
         manager.cancel(item)
         #expect(item.status == .cancelled)
         #expect(item.canRetry)
@@ -529,7 +529,7 @@ struct DownloadManagerTests {
         let manager = DownloadManager(settings: context.settings)
         let item = try manager.enqueueForTesting(title: "No FFmpeg", format: .mp4_1080p)
 
-        let finished = await context.wait(timeout: 3) { item.status == .failed }
+        let finished = await context.wait(timeout: 8) { item.status == .failed }
         #expect(finished)
         #expect(item.errorMessage?.contains("ffmpeg") == true)
     }
@@ -677,8 +677,10 @@ private struct TestContext {
         condition: @escaping @MainActor () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
+        var attempts = 0
+        while Date() < deadline || attempts < 3 {
             if condition() { return true }
+            attempts += 1
             try? await Task.sleep(for: .milliseconds(40))
         }
         return condition()

@@ -224,7 +224,7 @@ struct OpenLinkActionTests {
         #expect(harness.presenter.hideCount == 1)
     }
 
-    @Test func rowShowsOpenLinkActionOnlyForWebLinksAndNotchRendersWithoutOverflow() throws {
+    @Test func rowShowsOpenLinkActionOnlyForWebLinksAndNotchRendersWithoutOverflow() async throws {
         let suiteName = "notchtube.openlink.ui.\(UUID().uuidString)"
         let isolatedDefaults = try #require(UserDefaults(suiteName: suiteName))
         isolatedDefaults.removePersistentDomain(forName: suiteName)
@@ -287,6 +287,7 @@ struct OpenLinkActionTests {
         ]
 
         for (language, pseudo) in modes {
+            await Task.yield()
             L10n.withLanguage(language, pseudolocalized: pseudo) {
                 let hosting = NSHostingView(rootView: NotchRootView(appState: harness.appState))
                 hosting.frame = NSRect(x: 0, y: 0, width: NotchMetrics.contentWidth, height: 360)
