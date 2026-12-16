@@ -1,0 +1,16 @@
+Tests/NotchTubeAudioTests/DownloadManagerTests.swift
+  h_c714c5d6d16f81 52,68,172,289,486,532,680-681,683
+Tests/NotchTubeAudioTests/OpenLinkActionTests.swift
+  h_c714c5d6d16f81 227,290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "066d2658de501fe84c40b7695b0df6656d4cf5fd",
+  "prompts": {},
+  "humans": {
+    "h_c714c5d6d16f81": {
+      "author": "roicastrocasal <roicc@inditex.com>"
+    }
+  }
+}
