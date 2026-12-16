@@ -1,0 +1,16 @@
+CHANGELOG.md
+  h_c714c5d6d16f81 7-16
+Info.plist
+  h_c714c5d6d16f81 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8373e441f444238a4f6c9f0b4b6cb8546d8b4a25",
+  "prompts": {},
+  "humans": {
+    "h_c714c5d6d16f81": {
+      "author": "roicastrocasal <roicc@inditex.com>"
+    }
+  }
+}
